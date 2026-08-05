@@ -1,73 +1,48 @@
 # cocarr-workspace-db
 
-> Workspace Database.
+> Workspace Database
 
 Part of the **Cocarr Enterprise Platform** ([CoCarr-org](https://github.com/CoCarr-org)).
 
-Topics: `mysql`, `prisma`, `database`
+Topics: `mysql`, `database`, `sequelize`
 
 ## Purpose
-Schema, Prisma models and migrations for the workspace domain (employees, HR, organisation).
+Schema documentation, hand-written SQL **migrations** and **seed** data for the
+**Workspace Database** (`cocarr_workspace`).
 
-## Architecture
-This repository is one component of the Cocarr platform, a service-oriented
-system fronted by the API gateway. Requests flow through the gateway to the
-identity, authorization, workspace, core and notification services, each backed
-by its own database. See [`cocarr-docs`](https://github.com/CoCarr-org/cocarr-docs)
-for the full platform architecture and Architecture Decision Records.
+> **Important:** the schema is *owned by the service*, not this repo. The service
+> ([`cocarr-workspace-api`](https://github.com/CoCarr-org/cocarr-workspace-api)) defines the tables as
+> **Sequelize** models and creates/updates them at boot via
+> `db.sync({ alter: true })`. This repo exists to **document** that schema, hold
+> **production-grade SQL migrations** (where `db.sync` is too blunt), and provide
+> **seed** data. It is not a Prisma project — the platform uses Sequelize + MySQL
+> (see [`cocarr-docs` ADR-0001](https://github.com/CoCarr-org/cocarr-docs/blob/develop/adr/0001-reuse-not-rewrite.md)).
 
-## Technology Stack
-- MySQL
-- Prisma
-- SQL migrations
-
-## Folder Structure
+## Contents
 ```
-prisma/     # schema.prisma and seed scripts
-migrations/ # Ordered SQL migrations
-docs/       # ER diagrams and data dictionary
-.github/    # Issue/PR templates, workflows, CODEOWNERS
+docs/SCHEMA.md   # the tables in this database and who owns them
+migrations/      # ordered, hand-written SQL for production-grade changes
+seeds/           # seed data (SQL or scripts)
 ```
 
-## Getting Started
-```bash
-# Clone
-git clone https://github.com/CoCarr-org/cocarr-workspace-db.git
-cd cocarr-workspace-db
+## Tables
+See [`docs/SCHEMA.md`](docs/SCHEMA.md).
 
-# Work from the develop branch
-git checkout develop
-```
-Copy `.env.example` to `.env` where applicable and install dependencies with
-your package manager (`pnpm install`).
+| Table(s) | Purpose |
+|---|---|
+| `employees` | Employee records; EMP-000001 code, firebaseUid stored separately. |
+| `departments` | Org units; nestable via parentDepartmentId. |
+| `designations` | Job titles with a seniority level. |
+| `teams` | Teams within departments. |
+| `employeeDocuments` | Onboarding paperwork (fileKey via image proxy). |
+| `candidates` | Recruitment pipeline; converts to an employee on hire. |
+| `accessRequests` | Additional-access workflow records. |
+| `counters` | Monotonic counters (employee-code allocation). |
 
-## Development
-- Format: `pnpm prettier --write .`
-- Lint: `pnpm lint`
-- Test: `pnpm test`
-
-Editor settings, Prettier, ESLint, EditorConfig and VS Code configuration ship
-with the repository for a consistent developer experience.
-
-## Contributing
-Please read [CONTRIBUTING.md](CONTRIBUTING.md) and use the issue and pull
-request templates. All changes require CODEOWNER review.
-
-## Branch Strategy
-| Branch    | Purpose                                   | Protected |
-|-----------|-------------------------------------------|-----------|
-| `main`    | Always-deployable production baseline     | Yes       |
-| `develop` | Integration branch for feature work       | No        |
-| `release` | Release-candidate stabilisation branch    | Yes       |
-
-Feature branches: `feature/<description>` from `develop`.
-
-## Deployment
-Migrations run against the Railway MySQL instance via CI (`prisma migrate deploy`).
-
-## Security
-See [SECURITY.md](SECURITY.md) for vulnerability reporting. Dependabot alerts
-and secret scanning are enabled where supported.
+## Local database
+Use the dev stack in [`cocarr-devops`](https://github.com/CoCarr-org/cocarr-devops)
+(`docker/docker-compose.dev.yml`) for a local MySQL, then point the owning
+service's `DB_*` at it and let it sync the schema.
 
 ## License
-Licensed under the [MIT License](LICENSE).
+[MIT](LICENSE).
